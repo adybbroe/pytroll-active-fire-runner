@@ -5,6 +5,10 @@ tle_dir: /data/24/saf/polar_in/tle
 tlefilename: tle-{time:%Y%m%d%H%M}.txt
 site: nrk
 
+platform_names:
+  - NOAA-20
+  - Suomi-NPP
+
 viirs-ibands:
 
   areas_of_interest: [euron1]
@@ -45,4 +49,3 @@ viirs-mbands:
 
   utv:
     output_dir: /data/proj/safutv/polar_out/viirs_active_fires
-
