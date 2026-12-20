@@ -23,6 +23,10 @@
 """Unit testing the VIIRS AF runner."""
 
 import logging
+from unittest.mock import patch
+
+import pytest
+from posttroll.message import Message
 from viirs_active_fires.config import read_config
 from viirs_active_fires.active_fires_runner import ViirsActiveFiresProcessor
 
@@ -58,3 +62,44 @@ def test_check_message_noaa21_not_configured(fake_yamlconfig_file_no_noaa21,
 
     assert 'Platform name not configured: NOAA-21' in caplog.text
     assert result is False
+
+
+@pytest.fixture
+def processor(fake_yamlconfig_file):
+    """Create and clean up a processor using the legacy configuration."""
+    config = read_config(fake_yamlconfig_file, "viirs-ibands", "test")
+    config.pop("platforms", None)
+    proc = ViirsActiveFiresProcessor(config)
+    proc.initialise("viirs-ibands")
+    try:
+        yield proc
+    finally:
+        proc.pool.terminate()
+        proc.pool.join()
+
+
+def test_run_without_platforms(processor, fake_message_noaa21):
+    """Legacy configurations still schedule valid messages."""
+    with patch.object(processor.pool, "apply_async") as submit:
+        assert processor.run(fake_message_noaa21) is False
+        submit.assert_called_once()
+
+
+@pytest.mark.parametrize("data", [
+    {},
+    {"platform_name": "NOAA-21"},
+    {"sensor": "viirs"},
+    {"platform_name": "NOAA-21", "sensor": "viirs"},
+    {"platform_name": "NOAA-21", "sensor": "viirs", "dataset": []},
+])
+def test_run_ignores_incomplete_message(processor, data):
+    """Incomplete messages must not schedule CSPP processing."""
+    msg = Message("/segment/SDR/1B", "dataset", data)
+    assert processor.run(msg) is True
+    assert not processor.cspp_results
+
+
+def test_run_ignores_none(processor):
+    """An absent message must not schedule processing."""
+    assert processor.run(None) is True
+    assert not processor.cspp_results

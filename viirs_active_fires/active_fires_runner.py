@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 
-# Copyright (c) 2024 Adam.Dybbroe
+# Copyright (c) 2024, 2026 Adam.Dybbroe
 
 # Author(s):
 
@@ -91,18 +91,20 @@ class ViirsActiveFiresProcessor(object):
 
     def check_message(self, msg):
         """Check if message should trigger processing or not."""
-        if msg and ('platform_name' not in msg.data or 'sensor' not in msg.data):
+        if msg is None or not isinstance(msg.data, dict):
+            return False
+
+        if 'platform_name' not in msg.data or 'sensor' not in msg.data:
             LOG.debug("No platform_name or sensor in message. Continue...")
             return False
-        elif msg and not (msg.data['platform_name'] in VIIRS_SATELLITES and
-                          msg.data['sensor'] == 'viirs'):
+        if not (msg.data['platform_name'] in VIIRS_SATELLITES and msg.data['sensor'] == 'viirs'):
             LOG.info("Not a supported VIIRS scene. Satellite = %s - Continue...",
                      str(msg.data['platform_name']))
             return False
 
-        if msg.data['platform_name'] not in self.options['platforms']:
-            LOG.info(f"Platform name not configured: {msg.data['platform_name']}")
-            LOG.info(f"Supported platform names: {str(self.options['platforms'])}")
+        if msg.data['platform_name'] not in self.supported_platforms:
+            LOG.info("Platform name not configured: %s", msg.data['platform_name'])
+            LOG.info("Supported platform names: %s", self.supported_platforms)
             return False
 
         return True
@@ -112,20 +114,19 @@ class ViirsActiveFiresProcessor(object):
         if msg:
             LOG.debug("Received message: " + str(msg))
 
+        if not self.check_message(msg):
+            return True
+
         self.platform_name = str(msg.data['platform_name'])
         self.sensor = str(msg.data['sensor'])
         self.message_data = msg.data
-
-        okay2run = self.check_message(msg)
-        if not okay2run:
-            return True
 
         if msg.type != 'dataset':
             LOG.info("Not a dataset, don't do anything...")
             return True
 
-        sdr_dataset = msg.data['dataset']
-        if len(sdr_dataset) < 1:
+        sdr_dataset = msg.data.get('dataset')
+        if not sdr_dataset:
             return True
 
         sdr_files = []

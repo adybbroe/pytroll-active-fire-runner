@@ -28,7 +28,7 @@ import logging.config
 import logging.handlers
 import yaml
 
-LOG_FORMAT = "[%(asctime)s %(levelname)-8s] %(message)s"
+LOG_FORMAT = "[%(levelname)s: %(asctime)s : %(name)s] %(message)s"
 
 log_levels = {
     0: logging.WARN,
@@ -46,7 +46,9 @@ def setup_logging(cmd_args):
             return
 
     root = logging.getLogger('')
-    root.setLevel(log_levels[cmd_args.verbosity])
+    root.setLevel(log_levels[min(cmd_args.verbosity, 2)])
+
+    logging.getLogger("posttroll").setLevel(logging.INFO)
 
     fh_ = logging.StreamHandler()
 

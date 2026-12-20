@@ -119,7 +119,7 @@ TEST_MESSAGE_SDR_N21 = """pytroll://segment/SDR/1B dataset safusr.t@lxserv2313.s
 @pytest.fixture
 def fake_message_noaa21():
     """Make a fake message with NOAA-21 VIIRS SDR data."""
-    yield Message.decode(rawstr=TEST_MESSAGE_SDR_N21)
+    yield Message.from_string(TEST_MESSAGE_SDR_N21)
 
 
 @pytest.fixture
