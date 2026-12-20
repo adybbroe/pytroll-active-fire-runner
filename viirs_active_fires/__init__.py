@@ -22,10 +22,10 @@
 
 """Package initializer for viirs_active_fires."""
 
-from pkg_resources import get_distribution, DistributionNotFound
+from importlib.metadata import PackageNotFoundError, version
 
 try:
-    __version__ = get_distribution(__name__).version
-except DistributionNotFound:
-    # package is not installed
-    pass
+    __version__ = version("pytroll-active-fire-runner")
+except PackageNotFoundError:
+    # Distribution metadata is unavailable in an uninstalled source checkout.
+    __version__ = "0+unknown"
